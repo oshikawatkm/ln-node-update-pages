@@ -22,14 +22,30 @@
 <style>
 /*__CSS__*/
 /* LN additions */
-:root{--bolt:light-dark(#7c3aed,#c4b5fd)}
-.ttl .logo{color:var(--bolt)}
-.implrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}
-.impl{display:inline-flex;border:1px solid var(--rule);border-radius:10px;padding:3px;background:var(--panel)}
-.impl button{min-height:40px;padding:0 16px;border:0;border-radius:7px;background:none;cursor:pointer;font-size:15px;font-weight:500;color:var(--mute)}
-.impl button[aria-selected=true]{background:var(--chip);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
-.impl button:focus-visible{outline:2px solid var(--newedge);outline-offset:2px}
-.synced{font-size:13px;color:var(--mute)}
+/* Implementation accent: violet = LND, mustard = Core Lightning (kept clear of the blue/orange/red/teal used for meaning) */
+:root{--lnd:light-dark(#6d28d9,#c4b5fd);--lndbg:light-dark(#f1ebff,#241a3d);--cln:light-dark(#a16207,#facc15);--clnbg:light-dark(#fdf6dc,#2f2608);--acc:var(--lnd);--accbg:var(--lndbg);--accink:light-dark(#ffffff,#14101f)}
+body[data-impl=cln]{--acc:var(--cln);--accbg:var(--clnbg);--accink:light-dark(#ffffff,#1d1704)}
+body{border-top:5px solid var(--acc);transition:border-color .45s ease}
+.ttl .logo{color:var(--acc);transition:color .45s ease}
+#ver{color:var(--acc);transition:color .45s ease}
+.implrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px}
+.implrow .ilab{font-size:13px;color:var(--mute);font-weight:500}
+.impl{position:relative;display:inline-flex;border:1.5px solid var(--acc);border-radius:12px;padding:3px;background:var(--accbg);transition:border-color .45s ease,background-color .45s ease}
+.impl .ind{position:absolute;top:3px;left:0;height:calc(100% - 6px);border-radius:9px;background:var(--acc);box-shadow:0 2px 8px color-mix(in srgb,var(--acc) 45%,transparent);transition:transform .45s cubic-bezier(.65,0,.25,1.2),width .45s cubic-bezier(.65,0,.25,1.2),background-color .45s ease}
+.impl.noanim .ind{transition:none}
+.impl button{position:relative;z-index:1;min-height:46px;padding:0 20px;border:0;border-radius:9px;background:none;cursor:pointer;font-size:16px;font-weight:600;color:var(--mute);transition:color .3s ease}
+.impl button[aria-selected=true]{color:var(--accink)}
+.impl button:not([aria-selected=true]):hover{color:var(--ink)}
+.impl button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.synced{font-size:13px;color:var(--ink);background:var(--accbg);border-left:3px solid var(--acc);padding:4px 10px;border-radius:4px}
+.synced:empty{display:none}
+.synced.pop{animation:pop .5s ease}
+.figwrap{border-top:3px solid var(--acc);transition:border-color .45s ease}
+#dia.swap{animation:swapin .5s cubic-bezier(.2,.7,.2,1)}
+.read.swap #ver{animation:swapin .5s cubic-bezier(.2,.7,.2,1)}
+@keyframes swapin{0%{opacity:0;transform:translateX(var(--dx,24px)) scale(.985)}100%{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.impl .ind,body,.impl,.figwrap,#ver,.ttl .logo{transition:none}#dia.swap,.read.swap #ver,.synced.pop{animation:none}}
 .read .date{font-size:14px;color:var(--mute);white-space:nowrap}
 #dia .grp.ext{fill:none;stroke-dasharray:5 4}
 #dia .grp.empty{opacity:.55}
@@ -42,7 +58,9 @@
     <h1 class="ttl"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 1.8 4.2 13.6h6.1l-1.6 8.6 9.6-12.3h-6.3z"/></svg><span data-t="h1">LN ノード構成の変遷</span></h1>
     <p data-t="lead"></p>
     <div class="implrow">
-      <div class="impl" role="tablist" id="impl" data-ta="aria-label:implA">
+      <span class="ilab" data-t="implA"></span>
+      <div class="impl noanim" role="tablist" id="impl" data-ta="aria-label:implA">
+        <span class="ind" aria-hidden="true"></span>
         <button role="tab" data-k="lnd" class="mono">LND</button>
         <button role="tab" data-k="cln" class="mono">Core Lightning</button>
       </div>
@@ -183,7 +201,10 @@ function load(k){
   ticks.innerHTML=SER.map(s=>{const pl=V.some(o=>o.s===s&&o.plan),em=serEmpty(s);return`<button class="tick mono${pl?" plan":""}${em?" empty":""}" role="tab" data-s="${esc(s)}"${em?" disabled":""}>${esc(s)}${pl?'<span class="tp"></span>':""}</button>`}).reverse().join("");
   baseSel.innerHTML=V.map((o,i)=>o.plan?"":`<option value="${i}">${esc(o.lab)}</option>`).join("");
   document.querySelectorAll("#impl button").forEach(b=>b.setAttribute("aria-selected",b.dataset.k===k));
+  document.body.dataset.impl=k;placeInd();
 }
+function placeInd(){const b=document.querySelector(`#impl button[data-k="${IK}"]`),ind=document.querySelector("#impl .ind");if(!b||!ind)return;ind.style.width=b.offsetWidth+"px";ind.style.transform=`translateX(${b.offsetLeft}px)`}
+const replay=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)};
 const tickOf=s=>ticks.querySelector(`[data-s="${CSS.escape(s)}"]`);
 const serEmpty=s=>V.every((o,i)=>o.s!==s||EMP[i]);
 const first=s=>{const l=V.map((o,i)=>i).filter(i=>V[i].s===s);return l.find(i=>!EMP[i])??l[0]};
@@ -306,13 +327,16 @@ function switchImpl(k){
   else{let best=-1;V.forEach((o,i)=>{if(!o.plan&&o.d<=d0&&(best<0||o.d>V[best].d))best=i});
     if(best<0){best=0;note=t("before",{n:D.name})}else note=t("synced",{d:d0});cur=best}
   try{localStorage.setItem("lnh-impl",k)}catch(e){}
-  statics();draw();$("synced").textContent=note;
+  statics();draw();placeInd();
+  const dx=k==="cln"?"28px":"-28px";dia.style.setProperty("--dx",dx);document.querySelector(".read").style.setProperty("--dx",dx);
+  replay(dia,"swap");replay(document.querySelector(".read"),"swap");
+  const sy=$("synced");sy.textContent=note;replay(sy,"pop");
 }
 ticks.addEventListener("click",e=>{const tk=e.target.closest(".tick");if(tk)go(first(tk.dataset.s))});
 $("minors").addEventListener("click",e=>{const tk=e.target.closest(".mchip");if(tk)go(+tk.dataset.i)});
 $("prev").onclick=()=>goS(1);$("next").onclick=()=>goS(-1);$("latest").onclick=()=>go(L);
 $("impl").addEventListener("click",e=>{const b=e.target.closest("button");if(b)switchImpl(b.dataset.k)});
-$("langbtn").onclick=()=>{lang=lang==="ja"?"en":"ja";try{localStorage.setItem("lnh-lang",lang)}catch(e){}statics();if(!sel)blankDetail();draw()};
+$("langbtn").onclick=()=>{lang=lang==="ja"?"en":"ja";try{localStorage.setItem("lnh-lang",lang)}catch(e){}statics();if(!sel)blankDetail();draw();placeInd()};
 lock.onchange=()=>{baseSel.disabled=!lock.checked;if(lock.checked)baseSel.value=Math.max(0,Math.min(cur,L)-1);draw()};
 baseSel.onchange=draw;
 dia.addEventListener("click",e=>{const g=e.target.closest(".chip");if(g){sel=g.dataset.id;draw()}});
@@ -322,11 +346,13 @@ $("log").addEventListener("keydown",e=>{const li=e.target.closest("li.pick");if(
 dia.addEventListener("keydown",e=>{const g=e.target.closest(".chip");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();sel=g.dataset.id;draw();const n=dia.querySelector(`[data-id="${sel}"]`);if(n)n.focus()}});
 document.addEventListener("keydown",e=>{if(e.target.closest("select,input,button[role=tab]"))return;if(e.key==="ArrowLeft")goS(1);if(e.key==="ArrowRight")goS(-1);if(e.key==="ArrowUp"){e.preventDefault();goM(1)}if(e.key==="ArrowDown"){e.preventDefault();goM(-1)}});
 const fromHash=()=>{const m=location.hash.match(/^#(lnd|cln)\/(.+)$/);if(!m)return false;if(m[1]!==IK)load(m[1]);const i=V.findIndex(o=>o.v===decodeURIComponent(m[2]));cur=i>=0?i:L;return true};
-window.addEventListener("hashchange",()=>{const k=IK;if(fromHash()){if(k!==IK){sel=null;blankDetail();statics()}draw()}});
+window.addEventListener("hashchange",()=>{const k=IK;if(fromHash()){if(k!==IK){sel=null;blankDetail();statics();replay(dia,"swap")}draw()}});
 let k0="lnd";try{k0=localStorage.getItem("lnh-impl")||"lnd"}catch(e){}
 load(DATA.impl[k0]?k0:"lnd");
 if(!fromHash())cur=L;
-statics();blankDetail();draw();
+statics();blankDetail();draw();placeInd();
+addEventListener("resize",placeInd);if(document.fonts)document.fonts.ready.then(placeInd);
+requestAnimationFrame(()=>requestAnimationFrame(()=>$("impl").classList.remove("noanim")));
 }
 </script>
 </body>
