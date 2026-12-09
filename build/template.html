@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="LND と Core Lightning の各版のノード構成を、最初の版から最新版までたどれるページ。機能の追加・削除、重要な修正、その裏の仕様の議論を色分けした図で見られます。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="LN ノード構成の変遷">
+<meta property="og:title" content="LN ノード構成の変遷 — LND と Core Lightning は、こう育ってきた">
+<meta property="og:description" content="LND と Core Lightning の各版の構成図と、追加・修正・仕様の議論を1つのページで。">
+<meta property="og:url" content="https://oshikawatkm.github.io/ln-node-update-pages/">
+<meta property="og:image" content="https://oshikawatkm.github.io/ln-node-update-pages/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LND と Core Lightning の構成図">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://oshikawatkm.github.io/ln-node-update-pages/og.png">
+<title>LN ノード構成の変遷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*__CSS__*/
+/* LN additions */
+:root{--bolt:light-dark(#7c3aed,#c4b5fd)}
+.ttl .logo{color:var(--bolt)}
+.implrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}
+.impl{display:inline-flex;border:1px solid var(--rule);border-radius:10px;padding:3px;background:var(--panel)}
+.impl button{min-height:40px;padding:0 16px;border:0;border-radius:7px;background:none;cursor:pointer;font-size:15px;font-weight:500;color:var(--mute)}
+.impl button[aria-selected=true]{background:var(--chip);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+.impl button:focus-visible{outline:2px solid var(--newedge);outline-offset:2px}
+.synced{font-size:13px;color:var(--mute)}
+.read .date{font-size:14px;color:var(--mute);white-space:nowrap}
+#dia .grp.ext{fill:none;stroke-dasharray:5 4}
+#dia .grp.empty{opacity:.55}
+.foot a{color:var(--newink)}
+</style>
+</head>
+<body>
+<header class="wrap head">
+  <div>
+    <h1 class="ttl"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 1.8 4.2 13.6h6.1l-1.6 8.6 9.6-12.3h-6.3z"/></svg><span data-t="h1">LN ノード構成の変遷</span></h1>
+    <p data-t="lead"></p>
+    <div class="implrow">
+      <div class="impl" role="tablist" id="impl" data-ta="aria-label:implA">
+        <button role="tab" data-k="lnd" class="mono">LND</button>
+        <button role="tab" data-k="cln" class="mono">Core Lightning</button>
+      </div>
+      <span class="synced" id="synced" aria-live="polite"></span>
+    </div>
+  </div>
+  <div class="read" aria-live="polite">
+    <button class="langbtn" id="langbtn" lang="en">English</button>
+    <div class="v mono" id="ver"></div>
+    <div class="meta"><span class="date mono" id="date"></span> ・ <span id="cnt"></span></div>
+    <div id="tagnote"></div>
+  </div>
+</header>
+
+<nav class="wrap" data-ta="aria-label:navRel" aria-label="リリース">
+  <div class="rail">
+    <span class="rlabel" data-t="major">メジャー版</span>
+    <button class="nav" id="prev" data-ta="aria-label:newer;title:newerK">‹</button>
+    <div class="ticks" id="ticks" role="tablist" data-ta="aria-label:major"></div>
+    <button class="nav" id="next" data-ta="aria-label:older;title:olderK">›</button>
+  </div>
+  <div class="minrow"><span class="mlabel" id="mlabel"></span><div class="minors" id="minors" data-ta="aria-label:minor"></div></div>
+  <div class="opts">
+    <span class="dir" data-t="keys"></span>
+    <button class="jump" id="latest" hidden data-t="latest"></button>
+    <label><input type="checkbox" id="lock"> <span data-t="lock"></span></label>
+    <select id="base" data-ta="aria-label:baseA" disabled></select>
+    <div class="key">
+      <span><i style="background:var(--new);border-color:var(--newedge)"></i><b data-t="kNew"></b></span>
+      <span><i style="border:2px solid var(--fix)"></i><b data-t="kFix"></b></span>
+      <span><i style="border:2px solid var(--sec)"></i><b data-t="kSec"></b></span>
+      <span><i style="border:1px dashed var(--ghost)"></i><b data-t="kGone"></b></span>
+      <span class="pkey"><i style="background:var(--planbg);border:1.5px dashed var(--plan)"></i><b id="kplan"></b></span>
+      <span class="pkey"><i style="border:2px dashed var(--plan)"></i><b data-t="kChg"></b></span>
+    </div>
+  </div>
+</nav>
+
+<section data-ta="aria-label:diaA" aria-label="構成図">
+  <div class="figwrap"><p class="fhint" data-t="hintDia"></p><svg id="dia" viewBox="0 0 /*__VBW__*/ /*__VBH__*/" role="img"></svg></div>
+</section>
+
+<section class="wrap below">
+  <div class="log">
+    <h2 id="logh"></h2>
+    <p class="hint" data-t="hintLog"></p>
+    <div id="log"></div>
+  </div>
+  <aside class="detail" id="detail" aria-live="polite"></aside>
+</section>
+<footer class="wrap foot" style="padding-bottom:40px">
+  <p class="note" id="foot"></p>
+  <p class="note" id="foot2"></p>
+</footer>
+
+<script>
+{
+const DATA=/*__DATA__*/;
+const G=DATA.G,E=DATA.E;
+const T={
+ h1:["LN ノード構成の変遷","How Lightning node architectures evolved"],
+ lead:["LND と Core Lightning の各版のノード構成を、同じ配置で描いています。版を切り替えると、追加・削除・修正された部分が色と枠で分かります。実装を切り替えると、同じ時期のもう一方の版に移ります。","Every release of LND and Core Lightning, drawn on the same layout. Switch releases to see what was added, removed or fixed. Switching implementation jumps to the other one's release from the same time."],
+ doc:["LN ノード構成の変遷（{n}）","Lightning node architecture history ({n})"],
+ implA:["実装","Implementation"],
+ navRel:["リリース","Releases"],major:["メジャー版","Major"],minor:["パッチ版","Patch"],
+ newer:["新しいメジャー版へ","Newer major release"],newerK:["新しいメジャー版へ（←）","Newer major release (←)"],
+ older:["古いメジャー版へ","Older major release"],olderK:["古いメジャー版へ（→）","Older major release (→)"],
+ keys:["キー操作：← → でメジャー版、↑ ↓ でパッチ版","Keys: ← → major, ↑ ↓ patch"],
+ latest:["最新版に戻る","Back to latest"],
+ lock:["比較元を固定","Pin comparison base"],baseA:["比較元の版","Comparison base"],
+ kNew:["比較元から追加","Added since base"],kFix:["バグ修正","Bug fix"],kSec:["セキュリティ修正","Security fix"],kGone:["削除","Removed"],kPlan:["{v} で追加予定","Planned for {v}"],kChg:["変更予定","Planned change"],
+ diaA:["構成図","Architecture diagram"],
+ detH:["機能の詳細","Component details"],detP:["図の機能か「変化」の一覧の行をクリックすると、ここに説明・導入版・削除版・出典・修正の記録が出ます。","Click a box in the diagram or a row in the change list to see its description, when it was added or removed, its source and recorded fixes."],
+ hintDia:["図の機能をクリックすると、下の「機能の詳細」に説明と出典が出ます。","Click a box to see its description and source under “Component details” below."],
+ hintLog:["行をクリックすると、その機能の詳細を表示します。","Click a row to show that component's details."],
+ minorOf:["{s} 系のパッチ版","Patch releases of {s}"],
+ yearMaj:["{s} 系","{s} line"],
+ cnt:["{n} 機能","{n} components"],cntPlan:["＋予定 {k}"," + {k} planned"],
+ tagPlan:["未リリース・{v} に重ねて表示","Unreleased, shown over {v}"],
+ tPlan:["予定","Planned"],sufPlan:["（予定）"," (planned)"],tickYr:["{d} 〜","From {d}"],emptyT:["記録している変化なし","No recorded changes"],
+ svgT:["{n} {v} の構成図","{n} architecture at {v}"],edgeT:["{n}：{m}（設計上の整理）","{n}: {m} (schematic)"],
+ init:["{v} の初期構成","Initial components of {v}"],chg:["{lo} → {hi} の変化","Changes {lo} → {hi}"],
+ rInit:["初期","Initial"],rAdd:["追加","Added"],rGone:["削除","Removed"],rSec:["セキュリティ","Security"],rFix:["バグ修正","Bug fix"],rChg:["議論","Discussion"],rMod:["変更","Changed"],
+ emNone:["この範囲には、記録している機能の追加・削除や重要な修正はありません。","No recorded features added or removed and no important fixes in this range."],
+ pH:["{v} で予定されている変更","Changes planned for {v}"],
+ pNew:["新しい機能「{n}」— {t}","New component “{n}” — {t}"],src:["出典","Source"],
+ pNote:["「マージ済み」は開発ブランチに入った変更、「予定」は rc やリリースノートの草稿で告知済み、「開発中」は作業中のもの。どれも正式版に入るとは限りません。","“Merged” is on the development branch, “Planned” is in a release candidate or draft notes, “In progress” is ongoing work. None is guaranteed for the final release."],
+ wUnrel:["未リリース（{st}）","Unreleased ({st})"],wConf:["導入版は未確定（確度：{c}）","Introduction version not confirmed (confidence: {c})"],
+ dGrp:["枠","Group"],dIn:["導入版","Introduced"],dOut:["削除版","Removed"],dNote:["備考","Notes"],dSrc:["出典","Source"],dFix:["修正・変更","Fixes & changes"],dPlan:["予定","Planned"],dBolt:["関連仕様","Spec"],dPub:["公開","Released"],
+ dDisc:["議論","Discussion"],discOpen:["経緯の議論（{n}件）","How it was decided ({n} messages)"],discPast:["以前の議論（{n}件）","Earlier discussions ({n})"],proposer:["起点","started it"],
+ discNote:["発言は要約・意訳です。","Messages are paraphrased summaries."],bgSrc:["出典：","Sources:"],ghProf:["{u} の GitHub","{u} on GitHub"],
+ tbd:["未定","TBD"],noSrc:["未登録","None yet"],noFix:["記録なし","None recorded"],
+ toolIn:["{d}（{v} の時点から表示）","{d} (shown from {v})"],
+ synced:["{d} 時点の版に合わせました","Matched to the release as of {d}"],
+ before:["この時点では {n} はまだ公開されていないため、最初の版を表示しています","{n} had no release yet at that date, so its first release is shown"],
+ foot:["版の一覧は各リポジトリの Git タグ（rc を除く）。パッチ版は、事件として知られた修正を含む版と最新版だけを載せています。各機能の導入版・削除版の出典は機能の詳細に記載。周辺ツールは別リポジトリの最初のリリースの日付で表示しています。矢印はデータの流れを整理したもので、公式の図ではありません。","Releases are Git tags of each repository, excluding release candidates. Patch releases appear only when they carry a well-known incident fix, plus the latest one. Sources for each component are in its details. Companion tools appear from the date of their first release. Arrows are a schematic of data flow, not an official diagram."],
+ footCln:["Core Lightning の 0.6〜0.10 系の x.y.z は機能追加を含むリリースなので、すべて載せています（0.7.2.1 などの 4 桁の修正版は除く）。0.1〜0.5 は BOLT 以前の試作です。","For Core Lightning 0.6 to 0.10, x.y.z releases carried new features, so all are listed (four-part hotfixes such as 0.7.2.1 are not). Versions 0.1 to 0.5 are pre-BOLT prototypes."],
+ footLnd:["LND は x.y.0 を各系列の最初の版として扱い、x.y.z のパッチ版は事件の修正を含むものだけを載せています。","For LND, x.y.0 starts each line; x.y.z patches appear only when they carry an incident fix."],
+ sister:["Bitcoin Core 版：","Bitcoin Core edition: "],
+ langBtn:["English","日本語"]
+};
+const ST={"マージ済み":"Merged","予定":"Planned","開発中":"In progress","議論中":"Discussion"};
+const CF={"中":"medium","要確認":"needs check","高":"high"};
+const SRC={ml:"lightning-dev",delving:"Delving Bitcoin",pr:"GitHub"};
+let lang="ja";try{lang=localStorage.getItem("lnh-lang")||((navigator.language||"").startsWith("ja")?"ja":"en")}catch(e){lang=(navigator.language||"").startsWith("ja")?"ja":"en"}
+const t=(k,o)=>{let x=T[k][lang==="ja"?0:1];if(o)for(const q in o)x=x.split("{"+q+"}").join(o[q]);return x};
+const pick=(ja,en)=>lang==="ja"?ja:(en||ja);
+const stl=s=>lang==="ja"?s:(ST[s]||s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=v=>{let p=v.split(".").map(Number);if(p[0]===0)p=p.slice(1);while(p.length<4)p.push(0);return p};
+const cmp=(a,b)=>{const x=key(a),y=key(b);for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]-y[i]}return 0};
+const inR=(v,lo,hi)=>v&&cmp(lo,v)<0&&cmp(v,hi)<=0;
+const alive=(c,v)=>!c.st&&cmp(c.a,v)<=0&&(!c.r||cmp(v,c.r)<0);
+const gn=g=>pick(g.n,g.ne);
+const nm=c=>pick(c.nj,c.ne);
+const nt=c=>pick(c.tj,c.te);
+const ds=c=>pick(c.dj,c.de);
+const et=e=>pick(e.tj,e.te);
+const hue=u=>{let h=0;for(const ch of u)h=(h*31+ch.charCodeAt(0))%360;return h};
+const $=id=>document.getElementById(id);
+const dia=$("dia"),ticks=$("ticks"),baseSel=$("base"),lock=$("lock");
+
+let IK,D,V,C,EV,PCH,EVD,DSC,SER,L,EMP,cur=0,sel=null;
+const dIds=d=>[].concat(d.c),dVs=d=>[].concat(d.v);
+const hasDisc=(id,ver)=>DSC.some(d=>dIds(d).includes(id)&&dVs(d).includes(ver));
+function hasC(i){if(i<1||V[i].plan)return true;const a=V[i-1].v,b=V[i].v,r=v=>inR(v,a,b);return C.some(c=>!c.st&&(r(c.a)||(c.r&&r(c.r))))||EV.some(e=>r(e.v))||DSC.some(d=>dVs(d).some(r))}
+function load(k){
+  IK=k;D=DATA.impl[k];
+  V=D.V.map(o=>({...o}));V.push({...D.plan,plan:true});L=V.length-2;
+  C=D.C.map(a=>({id:a[0],g:a[1],nj:a[2],ne:a[3],a:a[4],r:a[5],cf:a[6],tj:a[7],te:a[8],src:a[9],st:a[10],bolt:a[11],dj:a[12],de:a[13],ad:a[14]}));
+  for(const g in G){let i=0;C.filter(c=>c.g===g).forEach(c=>{c.i=i++})}
+  EV=D.EV.map(a=>({v:a[0],c:a[1],k:a[2],tj:a[3],te:a[4],u:a[5]}));
+  PCH=D.PCH.map(a=>({c:a[0],st:a[1],tj:a[2],te:a[3],src:a[4],k:a[5]}));
+  EVD=D.EVD;
+  DSC=DATA.DISC.filter(d=>d.impl[k]).map(d=>({...d,c:d.impl[k][0],v:d.impl[k][1]}));
+  SER=[...new Set(V.map(o=>o.s))];
+  EMP=V.map((o,i)=>i!==L&&i>0&&V[i-1].s===o.s&&!hasC(i));
+  ticks.innerHTML=SER.map(s=>{const pl=V.some(o=>o.s===s&&o.plan),em=serEmpty(s);return`<button class="tick mono${pl?" plan":""}${em?" empty":""}" role="tab" data-s="${esc(s)}"${em?" disabled":""}>${esc(s)}${pl?'<span class="tp"></span>':""}</button>`}).reverse().join("");
+  baseSel.innerHTML=V.map((o,i)=>o.plan?"":`<option value="${i}">${esc(o.lab)}</option>`).join("");
+  document.querySelectorAll("#impl button").forEach(b=>b.setAttribute("aria-selected",b.dataset.k===k));
+}
+const tickOf=s=>ticks.querySelector(`[data-s="${CSS.escape(s)}"]`);
+const serEmpty=s=>V.every((o,i)=>o.s!==s||EMP[i]);
+const first=s=>{const l=V.map((o,i)=>i).filter(i=>V[i].s===s);return l.find(i=>!EMP[i])??l[0]};
+const mark=i=>{if(i<1||V[i].plan)return V[i]?.plan?"plan":"";const a=V[i-1].v,b=V[i].v;const ev=EV.filter(e=>inR(e.v,a,b));if(ev.some(e=>e.k==="sec"))return"sec";if(ev.some(e=>e.k==="fix"))return"fix";if(ev.length||C.some(c=>!c.st&&(inR(c.a,a,b)||(c.r&&inR(c.r,a,b)))))return"new";return""};
+const slot=(c,i=c.i)=>{const g=G[c.g];c={...c,i};if(g.row)return[g.cx+c.i*(g.cw+10),g.y+17,g.cw];const cw=(g.w-16-(g.cols-1)*8)/g.cols;return[g.x+8+(c.i%g.cols)*(cw+8),g.y+34+Math.floor(c.i/g.cols)*30,cw]};
+const tw=s=>{let w=0;for(const ch of s)w+=ch.charCodeAt(0)>0x2e7f?12:6.7;return w};
+
+function statics(){
+  document.documentElement.lang=lang;document.title=t("doc",{n:D.name});
+  document.querySelectorAll("[data-t]").forEach(el=>{el.textContent=t(el.dataset.t)});
+  document.querySelectorAll("[data-ta]").forEach(el=>{for(const pr of el.dataset.ta.split(";")){const [a,k]=pr.split(":");el.setAttribute(a,t(k))}});
+  ticks.querySelectorAll(".tick").forEach(b=>{const s=b.dataset.s,i=V.findIndex(o=>o.s===s);b.title=V[i].plan?t("tPlan"):serEmpty(s)?t("emptyT"):t("tickYr",{d:V[i].d})});
+  ticks.querySelectorAll(".tp").forEach(x=>{x.textContent=t("sufPlan")});
+  $("kplan").textContent=t("kPlan",{v:D.plan.lab});
+  const lb=$("langbtn");lb.textContent=t("langBtn");lb.lang=lang==="ja"?"en":"ja";
+  $("foot").textContent=t("foot")+" "+t(IK==="cln"?"footCln":"footLnd");
+  $("foot2").innerHTML=`${esc(t("sister"))}<a href="https://oshikawatkm.github.io/bitcoin-core-update-pages/">oshikawatkm.github.io/bitcoin-core-update-pages</a> ・ <a href="${esc(D.repo)}">${esc(D.repo.replace(/^https:\/\//,""))}</a>`;
+}
+function baseIdx(){if(lock.checked&&!V[cur].plan)return +baseSel.value;return cur>0?cur-1:-1}
+function draw(){
+  const P=!!V[cur].plan,v=P?V[L].v:V[cur].v,bi=P?L:baseIdx(),b=bi>=0?V[bi].v:"0.0.0";
+  const lo=P?v:(cmp(b,v)<0?b:v),hi=P?v:(cmp(b,v)<0?v:b);
+  const gAlive=k=>C.some(c=>c.g===k&&alive(c,hi));
+  let s="";
+  for(const k in G){const g=G[k];s+=`<rect class="grp${g.ext?" ext":""}${gAlive(k)?"":" empty"}" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="10"/><text class="gname" x="${g.x+12}" y="${g.row?g.y+33:g.y+21}">${esc(gn(g))}</text>`}
+  for(const [nj,ne,f,to,d,mj,me,dash] of E){if(!gAlive(f)||!gAlive(to))continue;s+=`<path class="edge${dash?" dash":""}" d="${d}" marker-end="url(#ah)"><title>${esc(t("edgeT",{n:pick(nj,ne),m:pick(mj,me)}))}</title></path>`}
+  let n=0;const rank={};
+  const chip=(c,cls)=>{const i=rank[c.g]=(rank[c.g]??-1)+1;const [x,y,w]=slot(c,i),lab=nm(c),fit=tw(lab)>w-10?` textLength="${w-10}" lengthAdjust="spacingAndGlyphs"`:"";return `<g class="${cls}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(lab)}"><rect x="${x}" y="${y}" width="${w}" height="22" rx="5"/><text x="${x+w/2}" y="${y+15.5}" text-anchor="middle"${fit}>${esc(lab)}</text></g>`};
+  for(const c of C){
+    if(c.st)continue;
+    const gone=c.r&&inR(c.r,lo,hi)&&cmp(c.a,lo)<=0;
+    if(!alive(c,hi)&&!gone)continue;
+    const live=alive(c,hi);if(live)n++;
+    const ev=EV.filter(e=>e.c===c.id&&e.k!=="chg"&&inR(e.v,lo,hi));
+    let cls="chip";if(gone&&!live)cls+=" gone";else if(inR(c.a,lo,hi))cls+=" new";
+    if(live&&ev.some(e=>e.k==="sec"))cls+=" sec";else if(live&&ev.length)cls+=" fix";
+    if(P){const pc=PCH.filter(q=>q.c===c.id);if(pc.some(q=>q.k==="rm"))cls+=" prm";else if(pc.length)cls+=" pchg"}
+    if(sel===c.id)cls+=" sel";
+    s+=chip(c,cls);
+  }
+  if(P)for(const c of C.filter(c=>c.st))s+=chip(c,"chip plan"+(sel===c.id?" sel":""));
+  dia.innerHTML=`<title>${esc(t("svgT",{n:D.name,v:V[cur].lab}))}</title><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="var(--mute)" stroke-width="1.6"/></marker></defs>`+s;
+  $("ver").textContent=V[cur].lab;$("date").textContent=P?t("tbd"):V[cur].d;
+  $("cnt").textContent=t("cnt",{n})+(P?t("cntPlan",{k:C.filter(c=>c.st).length}):"");
+  $("tagnote").innerHTML=P?`<span class="tag plan">${esc(t("tagPlan",{v:V[L].lab}))}</span>`:"";
+  const s0=V[cur].s,si=SER.indexOf(s0);
+  ticks.querySelectorAll(".tick").forEach(tk=>{const on=tk.dataset.s===s0;tk.classList.toggle("on",on);tk.classList.toggle("base",lock.checked&&bi>=0&&V[bi].s===tk.dataset.s&&!on);tk.setAttribute("aria-selected",on)});
+  const ms=V.map((o,i)=>i).filter(i=>V[i].s===s0);
+  $("mlabel").textContent=t("minorOf",{s:s0});
+  $("minors").innerHTML=ms.map(i=>{const o=V[i],em=EMP[i]&&i!==cur;return`<button class="mchip mono${i===cur?" on":""}${o.plan?" plan":""}${em?" empty":""}" data-i="${i}"${em?" disabled":""} title="${esc(o.plan?t("tPlan"):em?t("emptyT"):o.d)}">${esc(o.lab)}${o.plan?esc(t("sufPlan")):""}${(k=>k?`<span class="dot d-${k}"></span>`:"")(mark(i))}</button>`}).join("");
+  document.body.classList.toggle("planmode",P);
+  $("prev").disabled=!SER.slice(si+1).some(x=>!serEmpty(x));$("next").disabled=!SER.slice(0,si).some(x=>!serEmpty(x));$("latest").hidden=cur===L;
+  const on=tickOf(s0);if(on)ticks.scrollLeft=on.offsetLeft-ticks.offsetLeft-(ticks.clientWidth-on.offsetWidth)/2;
+  if(P)plog();else log(lo,hi,bi,v);
+  if(sel)detail(sel);
+  try{history.replaceState(null,"","#"+IK+"/"+V[cur].v)}catch(e){}
+}
+function plog(){
+  const cls={"マージ済み":"p-done","予定":"p-sch","開発中":"p-dev","議論中":"p-disc"};
+  const pre=id=>id?nm(C.find(c=>c.id===id))+(lang==="ja"?"：":": "):"";
+  const rows=[...C.filter(c=>c.st).map(c=>({id:c.id,st:c.st,t:t("pNew",{n:nm(c),t:ds(c)+(nt(c)?" "+nt(c):"")}),src:c.src})),...PCH.map(q=>({id:q.c,st:q.st,t:pre(q.c)+pick(q.tj,q.te),src:q.src}))];
+  const ord=["マージ済み","予定","開発中","議論中"];rows.sort((a,b)=>ord.indexOf(a.st)-ord.indexOf(b.st));
+  $("logh").textContent=t("pH",{v:V[cur].lab});
+  $("log").innerHTML=`<p class="sched">${esc(pick(D.plan.sched[0],D.plan.sched[1]))}</p><ul>${rows.map(r=>`<li class="prow${r.id?" pick":""}${r.id&&r.id===sel?" on":""}"${r.id?` data-id="${r.id}" tabindex="0" role="button"`:""}><b class="pst ${cls[r.st]}">${esc(stl(r.st))}</b><span>${esc(r.t)} <a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(t("src"))}</a></span>${r.id?'<span class="chev" aria-hidden="true">›</span>':""}</li>`).join("")}</ul><p class="note">${esc(t("pNote"))}</p>`;
+}
+const vlab=v=>{const o=V.find(x=>x.v===v);return o?o.lab:"v"+v};
+const evd=e=>{const d=EVD[e.v+"|"+e.c];return d?pick(d[0],d[1]):""};
+function log(lo,hi,bi,v){
+  const add=C.filter(c=>!c.st&&inR(c.a,lo,hi)),gone=C.filter(c=>c.r&&inR(c.r,lo,hi)),ev=EV.filter(e=>inR(e.v,lo,hi));
+  const cn=id=>nm(C.find(c=>c.id===id));
+  $("logh").textContent=bi<0?t("init",{v:vlab(v)}):t("chg",{lo:vlab(lo),hi:vlab(hi)});
+  const row=(k,lab,tx,ver,d,id,tv=ver)=>`<li class="pick${id===sel?" on":""}" data-id="${id}" tabindex="0" role="button"><b class="k-${k}">${esc(lab)}</b><span><span class="lt">${tx}${tv&&hasDisc(id,tv)?` <span class="dtag">${esc(t("dDisc"))}</span>`:""}${ver?` <span class="mono" style="color:var(--mute);font-size:13px">${esc(vlab(ver))}</span>`:""}</span>${d?`<span class="ld">${esc(d)}</span>`:""}</span><span class="chev" aria-hidden="true">›</span></li>`;
+  let h="";
+  if(bi<0)h=`<ul>${C.filter(c=>alive(c,v)).map(c=>row("new",t("rInit"),esc(nm(c)),null,ds(c),c.id,v)).join("")}</ul>`;
+  else{
+    h+=add.length?`<ul>${add.map(c=>row("new",t("rAdd"),esc(nm(c)),c.a,ds(c)+(nt(c)?" "+nt(c):""),c.id)).join("")}</ul>`:"";
+    h+=gone.length?`<ul>${gone.map(c=>row("gone",t("rGone"),esc(nm(c)),c.r,ds(c),c.id)).join("")}</ul>`:"";
+    const covered=(d,v0)=>d.ev||dIds(d).some(id=>{const c=C.find(x=>x.id===id);return c&&(c.a===v0||c.r===v0)});
+    const dl=[];DSC.forEach(d=>dVs(d).forEach(v0=>{if(inR(v0,lo,hi)&&!covered(d,v0))dl.push([d,v0])}));
+    h+=dl.length?`<ul>${dl.map(([d,v0])=>row("chg",t("rChg"),esc(cn(dIds(d)[0]))+esc(lang==="ja"?"：":": ")+esc(pick(d.t[0],d.t[1])),v0,d.lab,dIds(d)[0])).join("")}</ul>`:"";
+    h+=ev.length?`<ul>${ev.sort((x,y)=>"sfc".indexOf(x.k[0])-"sfc".indexOf(y.k[0])).map(e=>row(e.k,e.k==="sec"?t("rSec"):e.k==="fix"?t("rFix"):t("rMod"),esc(cn(e.c))+esc(lang==="ja"?"：":": ")+esc(et(e)),e.v,evd(e),e.c)).join("")}</ul>`:"";
+    if(!h)h=`<p class="empty">${esc(t("emNone"))}</p>`;
+  }
+  $("log").innerHTML=h;
+}
+const msgHTML=(x,a)=>{
+  if(x[4])return`<p class="sysm"><span class="mono">${esc(x[1])}</span> ${esc(pick(x[2],x[3]))}</p>`;
+  const sk=x[5],me=x[0]===a,pu=sk==="pr"?`https://github.com/${encodeURIComponent(x[0])}`:null;
+  const av=`<span class="av" style="background:hsl(${hue(x[0])} 45% 40%)" aria-hidden="true">${esc(x[0].replace(/^[^a-z0-9]*/i,"").slice(0,2))}</span>`;
+  return`<div class="msg${me?" me":""}">${pu?`<a class="avl" href="${pu}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${av}</a>`:av}<div class="mb"><p class="mh">${pu?`<a class="un" href="${pu}" target="_blank" rel="noopener" title="${esc(t("ghProf",{u:x[0]}))}">${esc(x[0])}</a>`:`<b>${esc(x[0])}</b>`}${me?` <span class="auth">${esc(t("proposer"))}</span>`:""} <span class="mono">${esc(x[1])}</span>${sk?` <span class="srct">${esc(SRC[sk]||sk)}</span>`:""}</p><p class="bub">${esc(pick(x[2],x[3]))}</p></div></div>`};
+const discCard=(d,op)=>{const links=[[d.lab,d.url],...(d.bgl||[])],n_=d.m.filter(x=>!x[4]).length;
+ return`<div class="dcard"><p class="dtit"><span class="mono">${esc(dVs(d).map(vlab).join(" / "))}</span> ${esc(pick(d.t[0],d.t[1]))}</p><p class="dsum">${esc(pick(d.s[0],d.s[1]))}</p><details${op?" open":""}><summary>${esc(t("discOpen",{n:n_}))}</summary><div class="chat">${d.m.map(x=>msgHTML(x,d.a)).join("")}</div></details><p class="dnote">${esc(t("discNote"))} ${esc(t("bgSrc"))} ${links.map(([l,h])=>`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(" · ")}</p></div>`};
+const discHTML=c=>{const cv=V[cur].v;
+ const mine=DSC.filter(d=>dIds(d).includes(c.id));
+ const now=mine.filter(d=>dVs(d).includes(cv));
+ const past=mine.filter(d=>!dVs(d).includes(cv));
+ if(!now.length&&!past.length)return"";
+ return`<div class="disc"><h3>${esc(t("dDisc"))}</h3>${now.map(d=>discCard(d,true)).join("")}${past.length?`<details class="dpast"${now.length?"":" open"}><summary>${esc(t("discPast",{n:past.length}))}</summary>${past.map(d=>discCard(d,false)).join("")}</details>`:""}</div>`};
+function detail(id){
+  const c=C.find(x=>x.id===id);if(!c)return;
+  const ev=EV.filter(e=>e.c===id),pc=PCH.filter(q=>q.c===id);
+  const w=c.st?t("wUnrel",{st:stl(c.st)}):c.cf!=="高"?t("wConf",{c:lang==="ja"?c.cf:CF[c.cf]}):"";
+  const intro=c.st?esc(t("tbd")):c.ad?esc(t("toolIn",{d:c.ad,v:vlab(c.a)})):esc(vlab(c.a));
+  $("detail").innerHTML=`<h2>${esc(nm(c))}</h2>${w?`<p class="warn">${esc(w)}</p>`:""}${ds(c)?`<p class="what">${esc(ds(c))}</p>`:""}${discHTML(c)}<dl>
+  <dt>${esc(t("dGrp"))}</dt><dd>${esc(gn(G[c.g]))}</dd><dt>${esc(t(c.ad?"dPub":"dIn"))}</dt><dd class="mono">${intro}</dd><dt>${esc(t("dOut"))}</dt><dd class="mono">${c.r?esc(vlab(c.r)):"—"}</dd>
+  ${c.bolt?`<dt>${esc(t("dBolt"))}</dt><dd>${esc(c.bolt)}</dd>`:""}<dt>${esc(t("dNote"))}</dt><dd>${esc(nt(c))||"—"}</dd><dt>id</dt><dd class="mono">${esc(c.id)}</dd>
+  <dt>${esc(t("dSrc"))}</dt><dd>${c.src?`<a href="${esc(c.src)}" target="_blank" rel="noopener">${esc(c.src.replace(/^https?:\/\//,""))}</a>`:esc(t("noSrc"))}</dd>
+  <dt>${esc(t("dFix"))}</dt><dd>${ev.length?ev.map(e=>`<span class="mono">${esc(vlab(e.v))}</span> ${esc(et(e))}${e.u?` <a href="${esc(e.u)}" target="_blank" rel="noopener">${esc(t("src"))}</a>`:""}${evd(e)?`<br><span class="ld">${esc(evd(e))}</span>`:""}`).join("<br>"):esc(t("noFix"))}</dd>${pc.length?`<dt>${esc(t("dPlan"))}</dt><dd>${pc.map(q=>esc(stl(q.st))+esc(lang==="ja"?"：":": ")+esc(pick(q.tj,q.te))).join("<br>")}</dd>`:""}</dl>`;
+}
+const blankDetail=()=>{$("detail").innerHTML=`<h2>${esc(t("detH"))}</h2><p class="note" style="margin-top:0">${esc(t("detP"))}</p>`};
+function go(i){const n=Math.max(0,Math.min(V.length-1,i));if(n!==cur){sel=null;blankDetail()}cur=n;$("synced").textContent="";draw()}
+const goS=d=>{let si=SER.indexOf(V[cur].s)+d;while(si>=0&&si<SER.length&&serEmpty(SER[si]))si+=d;if(si>=0&&si<SER.length)go(first(SER[si]))};
+const goM=d=>{let i=cur+d;while(V[i]&&V[i].s===V[cur].s&&EMP[i])i+=d;if(V[i]&&V[i].s===V[cur].s)go(i)};
+function switchImpl(k){
+  if(k===IK)return;
+  const wasP=!!V[cur].plan,d0=wasP?null:V[cur].d,prev=D.name;
+  load(k);lock.checked=false;baseSel.disabled=true;sel=null;blankDetail();
+  let note="";
+  if(wasP)cur=V.length-1;
+  else{let best=-1;V.forEach((o,i)=>{if(!o.plan&&o.d<=d0&&(best<0||o.d>V[best].d))best=i});
+    if(best<0){best=0;note=t("before",{n:D.name})}else note=t("synced",{d:d0});cur=best}
+  try{localStorage.setItem("lnh-impl",k)}catch(e){}
+  statics();draw();$("synced").textContent=note;
+}
+ticks.addEventListener("click",e=>{const tk=e.target.closest(".tick");if(tk)go(first(tk.dataset.s))});
+$("minors").addEventListener("click",e=>{const tk=e.target.closest(".mchip");if(tk)go(+tk.dataset.i)});
+$("prev").onclick=()=>goS(1);$("next").onclick=()=>goS(-1);$("latest").onclick=()=>go(L);
+$("impl").addEventListener("click",e=>{const b=e.target.closest("button");if(b)switchImpl(b.dataset.k)});
+$("langbtn").onclick=()=>{lang=lang==="ja"?"en":"ja";try{localStorage.setItem("lnh-lang",lang)}catch(e){}statics();if(!sel)blankDetail();draw()};
+lock.onchange=()=>{baseSel.disabled=!lock.checked;if(lock.checked)baseSel.value=Math.max(0,Math.min(cur,L)-1);draw()};
+baseSel.onchange=draw;
+dia.addEventListener("click",e=>{const g=e.target.closest(".chip");if(g){sel=g.dataset.id;draw()}});
+const pickRow=li=>{sel=li.dataset.id;draw();const d=$("detail");if(matchMedia("(max-width:760px)").matches&&(d.getBoundingClientRect().top<0||d.getBoundingClientRect().top>innerHeight))d.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});const n=$("log").querySelector(`li[data-id="${sel}"]`);if(n)n.focus({preventScroll:true})};
+$("log").addEventListener("click",e=>{if(e.target.closest("a"))return;const li=e.target.closest("li.pick");if(li)pickRow(li)});
+$("log").addEventListener("keydown",e=>{const li=e.target.closest("li.pick");if(li&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pickRow(li)}});
+dia.addEventListener("keydown",e=>{const g=e.target.closest(".chip");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();sel=g.dataset.id;draw();const n=dia.querySelector(`[data-id="${sel}"]`);if(n)n.focus()}});
+document.addEventListener("keydown",e=>{if(e.target.closest("select,input,button[role=tab]"))return;if(e.key==="ArrowLeft")goS(1);if(e.key==="ArrowRight")goS(-1);if(e.key==="ArrowUp"){e.preventDefault();goM(1)}if(e.key==="ArrowDown"){e.preventDefault();goM(-1)}});
+const fromHash=()=>{const m=location.hash.match(/^#(lnd|cln)\/(.+)$/);if(!m)return false;if(m[1]!==IK)load(m[1]);const i=V.findIndex(o=>o.v===decodeURIComponent(m[2]));cur=i>=0?i:L;return true};
+window.addEventListener("hashchange",()=>{const k=IK;if(fromHash()){if(k!==IK){sel=null;blankDetail();statics()}draw()}});
+let k0="lnd";try{k0=localStorage.getItem("lnh-impl")||"lnd"}catch(e){}
+load(DATA.impl[k0]?k0:"lnd");
+if(!fromHash())cur=L;
+statics();blankDetail();draw();
+}
+</script>
+</body>
+</html>
